@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://novitaduri.github.io/linimasa-2026-studio/sitemap.xml

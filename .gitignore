@@ -1,0 +1,22 @@
+# Data pribadi Google Timeline (JANGAN pernah di-commit!)
+Linimasa*.json
+Timeline*.json
+Semantic Location History/
+Takeout/
+*.local.html
+linimasa_2026.html
+
+# Sistem & editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Dependencies & build sementara
+node_modules/
+*.log
+tmp/
+temp/
+verify_*

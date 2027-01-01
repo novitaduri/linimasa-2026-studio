@@ -1,0 +1,2348 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Animasi Linimasa 2026 — Ubah Google Timeline ke Video MP4 9:16</title>
+  <meta name="description" content="Ubah file Google Timeline (Linimasa.json) menjadi video animasi rute perjalanan vertikal 9:16 siap unggah ke TikTok & Reels. Mendukung peta mode gelap CARTO Dark & OpenStreetMap Gelap, ekspor MP4 langsung di browser, 100% lokal & aman privasi." />
+  <meta name="keywords" content="Google Timeline, Linimasa.json, animasi rute perjalanan, video MP4 9:16, Reels, TikTok, peta gelap, OpenStreetMap Gelap, CARTO Dark, visualisasi GPS, WebCodecs MP4" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="canonical" href="https://novitaduri.github.io/linimasa-2026-studio/" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Studio Animasi Linimasa 2026 — Ubah Google Timeline ke Video MP4 9:16" />
+  <meta property="og:description" content="Buat video animasi rute perjalanan vertikal 9:16 dari Google Timeline (Linimasa.json) dengan peta mode gelap & ekspor MP4 langsung. 100% diproses lokal di browser Anda." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://novitaduri.github.io/linimasa-2026-studio/" />
+  <meta property="og:locale" content="id_ID" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Studio Animasi Linimasa 2026 — Google Timeline ke Video MP4 9:16" />
+  <meta name="twitter:description" content="Animasi rute perjalanan 9:16 bergaya studio gelap dengan ekspor MP4 langsung & 100% lokal di browser." />
+
+  <!-- Inline SVG Favicon (anti-404) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2309090b'/%3E%3Cpath d='M14 46 C22 18, 34 46, 48 18' fill='none' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='48' cy='18' r='5' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Studio Animasi Linimasa 2026",
+    "description": "Aplikasi web gratis untuk mengubah file Google Timeline (Linimasa.json) menjadi video animasi rute perjalanan vertikal 9:16 format MP4 secara 100% lokal di browser.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web Browser",
+    "inLanguage": "id",
+    "url": "https://novitaduri.github.io/linimasa-2026-studio/",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "IDR"
+    }
+  }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- mp4-muxer 5.2.2 -->
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Stage 9:16 */
+    .stage-wrapper {
+      aspect-ratio: 9 / 16;
+      width: 100%;
+      max-width: 410px;
+      max-height: calc(100vh - 2.5rem);
+      position: relative;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      background: #09090b;
+      box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #09090b;
+      z-index: 1;
+    }
+    #routeCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 400;
+      pointer-events: none;
+    }
+    .stage-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 450;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 58%, rgba(9, 9, 11, 0.65) 100%);
+    }
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 500;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1rem;
+    }
+    .hud-glass {
+      background: rgba(9, 9, 11, 0.68);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    /* OpenStreetMap Standar (Mode Gelap) - HANYA petak peta yang digelapkan */
+    .osm-dark-tiles .leaflet-tile {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+    }
+    /* Sembunyikan kontrol zoom default Leaflet agar stage bersih */
+    .leaflet-control-attribution {
+      background: rgba(9, 9, 11, 0.55) !important;
+      color: rgba(161, 161, 170, 0.75) !important;
+      font-size: 9px !important;
+      padding: 1px 5px !important;
+      border-radius: 4px 0 0 0;
+    }
+    .leaflet-control-attribution a {
+      color: rgba(147, 197, 253, 0.8) !important;
+    }
+    /* Mode Rekam (Fokus 9:16) */
+    body.focus-mode #controlPanel {
+      display: none !important;
+    }
+    body.focus-mode #studioGrid {
+      justify-content: center;
+      align-items: center;
+    }
+    body.focus-mode .stage-wrapper {
+      max-height: calc(100vh - 1.5rem);
+      max-width: min(460px, calc((100vh - 1.5rem) * 9 / 16));
+    }
+    body.focus-mode #exitFocusBtn {
+      display: flex !important;
+    }
+    /* Custom scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.35); }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-sky-500/30">
+
+  <!-- Exit Focus Mode Floating Button -->
+  <button id="exitFocusBtn" type="button"
+    class="hidden fixed top-4 right-4 z-[900] items-center gap-2 rounded-full bg-zinc-900/90 border border-white/15 px-4 py-2 text-xs font-semibold text-zinc-100 shadow-xl backdrop-blur hover:bg-zinc-800 transition">
+    <span>Keluar Mode Rekam (Esc)</span>
+  </button>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[1100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main Studio Layout -->
+  <main id="studioGrid" class="mx-auto flex min-h-screen max-w-7xl flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6 p-4 lg:p-6">
+
+    <!-- LEFT / CENTER: 9:16 Vertical Preview Stage -->
+    <section aria-label="Pratinjau Kanvas Vertikal 9:16" class="flex flex-1 items-center justify-center w-full">
+      <div id="stageWrapper" class="stage-wrapper">
+        <div id="map"></div>
+        <canvas id="routeCanvas"></canvas>
+        <div class="stage-vignette"></div>
+
+        <!-- Glassmorphism HUD -->
+        <div class="hud-layer">
+          <!-- Top HUD -->
+          <div class="hud-glass rounded-2xl px-3.5 py-2.5 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="live-dot inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                <span class="text-[11px] font-extrabold tracking-[0.18em] text-zinc-100 uppercase">LINIMASA 2026</span>
+              </div>
+              <div id="hudDateRange" class="mt-0.5 text-[10px] font-mono text-zinc-400 truncate">01 Jan 2026 – 22 Jan 2026</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div id="hudActiveDate" class="inline-flex items-center rounded-lg bg-white/10 px-2 py-0.5 text-[10px] font-mono font-semibold text-sky-300 border border-white/10">
+                01 Jan • 07:15
+              </div>
+              <div id="hudModeNote" class="mt-1 text-[10px] text-zinc-300 font-medium truncate max-w-[130px]">Berkendara</div>
+            </div>
+          </div>
+
+          <!-- Bottom HUD -->
+          <div class="hud-glass rounded-2xl px-3.5 py-3 space-y-2">
+            <div class="flex items-end justify-between gap-2">
+              <div>
+                <div class="text-[9px] font-semibold uppercase tracking-widest text-zinc-400">Total Jarak</div>
+                <div class="flex items-baseline gap-1">
+                  <span id="hudTotalKm" class="text-2xl font-extrabold font-mono tracking-tight text-white leading-none">0,00</span>
+                  <span class="text-xs font-semibold text-sky-400">km</span>
+                </div>
+              </div>
+              <div class="text-right">
+                <div id="hudTripCounter" class="text-[11px] font-mono font-semibold text-zinc-200">Perjalanan 1 / 22</div>
+                <div class="mt-0.5 flex items-center justify-end gap-1.5 text-[10px] text-zinc-300">
+                  <span id="hudActiveSwatch" class="inline-block h-2.5 w-2.5 rounded-full bg-sky-400 ring-2 ring-white/25"></span>
+                  <span id="hudActiveMode" class="truncate max-w-[100px]">Berkendara</span>
+                  <span class="text-zinc-500">•</span>
+                  <span id="hudActiveTripKm" class="font-mono text-zinc-200">0,00 km</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Thin gradient progress bar -->
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+              <div id="hudProgressBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 via-fuchsia-400 to-amber-300 transition-[width] duration-75" style="width: 0%;"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+              <span id="hudTimecode">00:00 / 00:30</span>
+              <span id="hudSourceBadge" class="text-zinc-500">Data Contoh Sintetis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Studio Control Panel -->
+    <aside id="controlPanel" class="w-full lg:w-[440px] shrink-0 flex flex-col gap-4 rounded-3xl bg-zinc-900/80 border border-white/10 p-5 shadow-2xl backdrop-blur-xl max-h-none lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto custom-scroll">
+
+      <!-- Header & Privacy Guarantee -->
+      <header class="space-y-1.5 border-b border-white/10 pb-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 border border-sky-400/25 px-2.5 py-0.5 text-[11px] font-semibold text-sky-300">
+            9:16 Reels &amp; TikTok Ready
+          </span>
+          <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            100% Lokal
+          </span>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight text-white">Studio Animasi Linimasa 2026</h1>
+        <p class="text-xs leading-relaxed text-zinc-400">
+          Ubah riwayat <code class="text-zinc-200 font-mono">Linimasa.json</code> Google Timeline menjadi video animasi rute vertikal MP4. Semua koordinat diproses sepenuhnya di browser Anda—tidak pernah diunggah ke server mana pun.
+        </p>
+      </header>
+
+      <!-- Playback Controls -->
+      <section class="space-y-3 rounded-2xl bg-zinc-950/60 border border-white/5 p-3.5">
+        <div class="flex items-center gap-2">
+          <button id="btnPlayPause" type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] px-4 py-2.5 text-sm font-bold text-zinc-950 transition shadow-lg shadow-sky-500/20">
+            <span id="playPauseIcon">⏸</span>
+            <span id="playPauseLabel">Jeda</span>
+          </button>
+          <button id="btnRestart" type="button" title="Ulangi dari awal"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 px-3.5 py-2.5 text-xs font-semibold text-zinc-100 transition">
+            ↺ Ulangi
+          </button>
+          <button id="btnFocusMode" type="button" title="Sembunyikan panel kontrol"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition">
+            ⛶ Fokus
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-mono text-zinc-400">
+            <span>Timeline Scrubbing</span>
+            <span id="scrubberTime">00:00 / 00:30</span>
+          </div>
+          <input id="progressSlider" type="range" min="0" max="1000" value="0" step="1"
+            class="w-full accent-sky-400 cursor-pointer h-1.5 bg-zinc-800 rounded-lg" />
+        </div>
+      </section>
+
+      <!-- Map, Duration & Camera Settings -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="space-y-1 sm:col-span-2">
+          <label for="layerSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Layer Peta (Gratis • Tanpa API Key)</label>
+          <select id="layerSelect"
+            class="w-full rounded-xl bg-zinc-950 border border-white/10 px-3 py-2 text-xs font-medium text-zinc-100 focus:outline-none focus:border-sky-400">
+            <option value="carto_dark" selected>CARTO Dark Matter (Default)</option>
+            <option value="carto_voyager">CARTO Voyager</option>
+            <option value="osm">OpenStreetMap Standar</option>
+            <option value="osm_dark">OpenStreetMap Standar (Mode Gelap)</option>
+            <option value="opentopo">OpenTopoMap</option>
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="durationSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Durasi Animasi</label>
+          <select id="durationSelect"
+            class="w-full rounded-xl bg-zinc-950 border border-white/10 px-3 py-2 text-xs font-medium text-zinc-100 focus:outline-none focus:border-sky-400">
+            <option value="15">15 Detik (Cepat)</option>
+            <option value="30" selected>30 Detik (Reels)</option>
+            <option value="45">45 Detik</option>
+            <option value="60">60 Detik (1 Menit)</option>
+            <option value="90">90 Detik</option>
+            <option value="120">120 Detik (2 Menit Penuh)</option>
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="cameraSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Mode Kamera</label>
+          <select id="cameraSelect"
+            class="w-full rounded-xl bg-zinc-950 border border-white/10 px-3 py-2 text-xs font-medium text-zinc-100 focus:outline-none focus:border-sky-400">
+            <option value="fit" selected>Tetap (Fit Semua Rute)</option>
+            <option value="follow">Ikuti Perjalanan (Follow)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- GPS Spike Filter Toggle -->
+      <section class="flex items-center justify-between gap-3 rounded-2xl bg-zinc-950/60 border border-white/5 px-3.5 py-2.5">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-zinc-100">Saring Lonjakan GPS (Spike)</div>
+          <div id="spikeStatusText" class="text-[11px] text-zinc-400">Mendeteksi &amp; membuang titik GPS melompat ekstrem</div>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input id="spikeFilterToggle" type="checkbox" class="sr-only peer" />
+          <div class="w-10 h-5.5 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500 h-5"></div>
+        </label>
+      </section>
+
+      <!-- Direct MP4 Export Section -->
+      <section class="space-y-2.5 rounded-2xl bg-gradient-to-b from-sky-500/10 to-zinc-950/80 border border-sky-400/25 p-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-sky-300">Ekspor Video MP4 Langsung</span>
+          <select id="resolutionSelect" aria-label="Resolusi Ekspor MP4"
+            class="rounded-lg bg-zinc-950 border border-white/15 px-2.5 py-1 text-[11px] font-mono text-zinc-100 focus:outline-none focus:border-sky-400">
+            <option value="720x1280" selected>720×1280 (HD • Cepat)</option>
+            <option value="1080x1920">1080×1920 (Full HD)</option>
+          </select>
+        </div>
+
+        <div id="exportSummaryText" class="rounded-lg bg-zinc-950/70 border border-white/5 px-2.5 py-1.5 text-[11px] font-mono text-zinc-300 truncate">
+          30 dtk • CARTO Dark • Tetap • Filter Off • 720×1280
+        </div>
+
+        <button id="btnDownloadMp4" type="button"
+          class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 hover:brightness-110 active:scale-[0.99] px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition">
+          <span>⬇ Download MP4 Langsung</span>
+        </button>
+
+        <!-- Secondary Actions -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label for="fileUploadInput"
+            class="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-100 transition text-center">
+            <span>📂 Unggah Linimasa.json</span>
+            <input id="fileUploadInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btnRecordWebm" type="button"
+            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-200 transition">
+            <span>⏺ Rekam Layar (WebM)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Interactive Trip Log -->
+      <section class="space-y-2 flex-1 min-h-[150px] flex flex-col">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Log Perjalanan</h2>
+          <span id="tripLogCount" class="text-[11px] font-mono text-zinc-500">22 rute</span>
+        </div>
+        <div id="tripLogList" class="space-y-1.5 overflow-y-auto max-h-[220px] pr-1 custom-scroll"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Export Progress Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-[1000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="w-full max-w-md rounded-3xl bg-zinc-900 border border-white/15 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="exportModalTitle" class="text-base font-bold text-white">Merender Video MP4...</h3>
+          <p id="exportModalSubtitle" class="text-xs text-zinc-400 font-mono">WebCodecs H.264 + mp4-muxer</p>
+        </div>
+        <span id="exportPercentBadge" class="rounded-full bg-sky-500/20 border border-sky-400/30 px-3 py-1 text-xs font-mono font-bold text-sky-300">0%</span>
+      </div>
+
+      <!-- Mini Live Frame Preview -->
+      <div class="flex items-center gap-4">
+        <canvas id="exportPreviewCanvas" width="135" height="240"
+          class="w-[108px] h-[192px] shrink-0 rounded-xl border border-white/15 bg-zinc-950 shadow-lg"></canvas>
+        <div class="flex-1 space-y-2.5 text-xs">
+          <div class="space-y-1">
+            <div class="flex justify-between text-zinc-400">
+              <span>Progres Frame</span>
+              <span id="exportFrameCounter" class="font-mono text-zinc-200">0 / 0</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+              <div id="exportProgressBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-fuchsia-500 transition-[width] duration-100" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="flex justify-between text-zinc-400">
+            <span>Estimasi Sisa (ETA)</span>
+            <span id="exportEtaText" class="font-mono text-zinc-200">Menghitung...</span>
+          </div>
+
+          <div class="flex justify-between text-zinc-400">
+            <span>Status</span>
+            <span id="exportPhaseText" class="font-mono text-emerald-400 text-right">Memuat tile peta...</span>
+          </div>
+
+          <div id="exportCorsWarning" class="hidden rounded-lg bg-amber-500/15 border border-amber-400/30 px-2.5 py-1.5 text-[11px] text-amber-300">
+            Sebagian tile peta terblokir CORS; latar grid kartografi gelap digunakan sebagai pengganti.
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Action Buttons -->
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+        <button id="btnCancelExport" type="button"
+          class="rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 px-3.5 py-2 text-xs font-semibold text-rose-300 transition">
+          Batalkan Ekspor
+        </button>
+        <button id="btnRedownloadExport" type="button"
+          class="hidden rounded-xl bg-emerald-500 hover:bg-emerald-400 px-3.5 py-2 text-xs font-bold text-zinc-950 transition">
+          ⬇ Unduh Ulang
+        </button>
+        <button id="btnCloseExportModal" type="button"
+          class="hidden rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 px-3.5 py-2 text-xs font-semibold text-zinc-100 transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. UTILITAS FORMAT, GEOMETRI & WARNA
+    // =========================================================================
+    function formatKmID(km) {
+      if (!Number.isFinite(km) || km < 0) return '0,00';
+      return km.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatTimecode(sec) {
+      const safe = Number.isFinite(sec) && sec > 0 ? sec : 0;
+      const m = Math.floor(safe / 60);
+      const s = Math.floor(safe % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const toRad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * toRad;
+      const dLng = (lng2 - lng1) * toRad;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function tripColor(index) {
+      const hue = (index * 137.508) % 360;
+      return {
+        hue,
+        core: `hsl(${hue.toFixed(1)}, 95%, 68%)`,
+        glow: `hsla(${hue.toFixed(1)}, 95%, 58%, 0.55)`,
+        dim: `hsla(${hue.toFixed(1)}, 82%, 56%, 0.34)`
+      };
+    }
+
+    function formatDateShortID(ts) {
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return '—';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const day = String(d.getDate()).padStart(2, '0');
+      const mon = months[d.getMonth()];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${day} ${mon} • ${hh}:${mm}`;
+    }
+
+    function formatDateOnlyID(ts) {
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return '—';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-400/40 text-emerald-200',
+        error: 'bg-rose-950/90 border-rose-400/40 text-rose-200',
+        info: 'bg-zinc-900/95 border-white/15 text-zinc-100'
+      };
+      el.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 2. DATA CONTOH SINTETIS (DUMMY AMAN PRIVASI)
+    //    22 perjalanan fiktif sepanjang koridor timur-barat + putaran lokal +
+    //    1 rute melengkung selatan + 2 lonjakan GPS sintetis (spike)
+    // =========================================================================
+    function buildSyntheticTrips() {
+      // Koridor fiktif timur-barat (bukan rute rumah/kerja nyata siapa pun)
+      const corridorBase = [
+        [-6.9178, 107.5950],
+        [-6.9174, 107.6025],
+        [-6.9169, 107.6105],
+        [-6.9165, 107.6188],
+        [-6.9161, 107.6272],
+        [-6.9158, 107.6356],
+        [-6.9155, 107.6440],
+        [-6.9152, 107.6525],
+        [-6.9149, 107.6610],
+        [-6.9146, 107.6695]
+      ];
+
+      const localLoopA = [
+        [-6.9178, 107.5950],
+        [-6.9145, 107.5962],
+        [-6.9132, 107.6008],
+        [-6.9158, 107.6036],
+        [-6.9192, 107.6012],
+        [-6.9185, 107.5968],
+        [-6.9178, 107.5950]
+      ];
+
+      const localLoopB = [
+        [-6.9178, 107.5950],
+        [-6.9204, 107.5945],
+        [-6.9221, 107.5985],
+        [-6.9202, 107.6028],
+        [-6.9175, 107.6002],
+        [-6.9178, 107.5950]
+      ];
+
+      const southArcRoute = [
+        [-6.9178, 107.5950],
+        [-6.9212, 107.6040],
+        [-6.9265, 107.6145],
+        [-6.9318, 107.6265],
+        [-6.9345, 107.6385],
+        [-6.9312, 107.6502],
+        [-6.9242, 107.6605],
+        [-6.9146, 107.6695]
+      ];
+
+      const trips = [];
+      const baseTime = new Date('2026-01-01T07:15:00+07:00').getTime();
+
+      function makeJittered(points, latBias, lngBias) {
+        return points.map((p, idx) => [
+          +(p[0] + latBias + Math.sin(idx * 0.9) * 0.00035).toFixed(6),
+          +(p[1] + lngBias + Math.cos(idx * 0.7) * 0.00035).toFixed(6)
+        ]);
+      }
+
+      const specs = [
+        { type: 'east', mode: 'Berkendara', day: 0, hour: 7, min: 15 },
+        { type: 'west', mode: 'Berkendara', day: 0, hour: 17, min: 30 },
+        { type: 'loopA', mode: 'Bersepeda', day: 1, hour: 6, min: 40 },
+        { type: 'east', mode: 'Berkendara', day: 2, hour: 7, min: 20 },
+        { type: 'west', mode: 'Berkendara', day: 2, hour: 17, min: 45, spike: [-6.8120, 107.6290] }, // Spike #1 (~11.5 km utara)
+        { type: 'east', mode: 'Sepeda Motor', day: 3, hour: 7, min: 10 },
+        { type: 'west', mode: 'Sepeda Motor', day: 3, hour: 18, min: 5 },
+        { type: 'loopB', mode: 'Jalan Kaki', day: 4, hour: 8, min: 0 },
+        { type: 'east', mode: 'Berkendara', day: 5, hour: 7, min: 25 },
+        { type: 'west', mode: 'Berkendara', day: 5, hour: 17, min: 15 },
+        { type: 'east', mode: 'Berkendara', day: 7, hour: 7, min: 18 },
+        { type: 'west', mode: 'Berkendara', day: 7, hour: 17, min: 40 },
+        { type: 'southArc', mode: 'Berkendara', day: 9, hour: 9, min: 30 }, // 1 rute melengkung selatan
+        { type: 'west', mode: 'Berkendara', day: 9, hour: 15, min: 20, spike: [-7.0310, 107.5620] }, // Spike #2 (~13.2 km barat daya)
+        { type: 'east', mode: 'Sepeda Motor', day: 11, hour: 7, min: 12 },
+        { type: 'west', mode: 'Sepeda Motor', day: 11, hour: 17, min: 50 },
+        { type: 'loopA', mode: 'Lari Pagi', day: 13, hour: 6, min: 15 },
+        { type: 'east', mode: 'Berkendara', day: 15, hour: 7, min: 22 },
+        { type: 'west', mode: 'Berkendara', day: 15, hour: 18, min: 10 },
+        { type: 'east', mode: 'Berkendara', day: 18, hour: 7, min: 16 },
+        { type: 'west', mode: 'Berkendara', day: 18, hour: 17, min: 35 },
+        { type: 'east', mode: 'Berkendara', day: 21, hour: 7, min: 30 }
+      ];
+
+      specs.forEach((s, idx) => {
+        const startTs = baseTime + s.day * 86400000 + (s.hour - 7) * 3600000 + (s.min - 15) * 60000;
+        const durationMs = s.type.startsWith('loop') ? 22 * 60000 : 34 * 60000;
+        const bias = ((idx % 5) - 2) * 0.00022;
+        let pts;
+        if (s.type === 'east') pts = makeJittered(corridorBase, bias, 0);
+        else if (s.type === 'west') pts = makeJittered([...corridorBase].reverse(), bias, 0);
+        else if (s.type === 'loopA') pts = makeJittered(localLoopA, bias * 0.5, 0);
+        else if (s.type === 'loopB') pts = makeJittered(localLoopB, bias * 0.5, 0);
+        else pts = makeJittered(southArcRoute, 0, 0);
+
+        // Sisipkan lonjakan GPS sintetis tepat di tengah rute
+        if (s.spike) {
+          const mid = Math.floor(pts.length / 2);
+          pts.splice(mid, 0, s.spike);
+        }
+
+        const stepMs = durationMs / Math.max(1, pts.length - 1);
+        const points = pts.map((p, i) => ({
+          lat: p[0],
+          lng: p[1],
+          ts: Math.round(startTs + i * stepMs)
+        }));
+
+        trips.push({
+          id: idx + 1,
+          mode: s.mode,
+          startTs,
+          endTs: startTs + durationMs,
+          points
+        });
+      });
+
+      return trips;
+    }
+
+    const rawTripsSource = buildSyntheticTrips();
+
+    // =========================================================================
+    // 3. PARSER GOOGLE TIMELINE (Linimasa.json — Format Baru & Takeout Lama)
+    // =========================================================================
+    const MODE_LABELS_ID = {
+      IN_PASSENGER_VEHICLE: 'Berkendara',
+      DRIVING: 'Berkendara',
+      MOTORCYCLING: 'Sepeda Motor',
+      CYCLING: 'Bersepeda',
+      WALKING: 'Jalan Kaki',
+      RUNNING: 'Lari',
+      IN_BUS: 'Bus',
+      IN_TRAIN: 'Kereta',
+      IN_SUBWAY: 'MRT / KRL',
+      IN_TRAM: 'Trem',
+      IN_FERRY: 'Feri',
+      FLYING: 'Pesawat',
+      SKIING: 'Ski',
+      UNKNOWN_ACTIVITY_TYPE: 'Perjalanan'
+    };
+
+    function mapModeLabel(raw) {
+      if (!raw) return 'Perjalanan';
+      const key = String(raw).toUpperCase().trim();
+      return MODE_LABELS_ID[key] || raw.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function parseGeoString(str) {
+      if (typeof str !== 'string') return null;
+      // Format "geo:-6.9175,107.6191"
+      let m = str.match(/geo:\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i);
+      if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+      // Format "-6.9175°, 107.6191°"
+      m = str.match(/(-?\d+(?:\.\d+)?)°?\s*,\s*(-?\d+(?:\.\d+)?)°?/);
+      if (m) return { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
+      return null;
+    }
+
+    function parseGoogleTimelineJSON(json) {
+      const parsed = [];
+
+      // Format Baru: semanticSegments
+      if (Array.isArray(json.semanticSegments)) {
+        for (const seg of json.semanticSegments) {
+          const startTs = seg.startTime ? Date.parse(seg.startTime) : NaN;
+          const endTs = seg.endTime ? Date.parse(seg.endTime) : startTs + 600000;
+          const pts = [];
+
+          if (Array.isArray(seg.timelinePath) && seg.timelinePath.length > 0) {
+            for (const tp of seg.timelinePath) {
+              const coord = parseGeoString(tp.point || tp.latLng || '');
+              if (coord && Number.isFinite(coord.lat) && Number.isFinite(coord.lng)) {
+                const ts = tp.time ? Date.parse(tp.time) : startTs;
+                pts.push({ lat: coord.lat, lng: coord.lng, ts: Number.isFinite(ts) ? ts : startTs });
+              }
+            }
+          }
+
+          if (pts.length < 2 && seg.activity) {
+            const s = parseGeoString(seg.activity.start?.latLng || seg.activity.start || '');
+            const e = parseGeoString(seg.activity.end?.latLng || seg.activity.end || '');
+            if (s) pts.push({ lat: s.lat, lng: s.lng, ts: Number.isFinite(startTs) ? startTs : Date.now() });
+            if (e) pts.push({ lat: e.lat, lng: e.lng, ts: Number.isFinite(endTs) ? endTs : Date.now() + 600000 });
+          }
+
+          if (pts.length >= 2) {
+            const mode = mapModeLabel(seg.activity?.topCandidate?.type || seg.activity?.activityType || 'Perjalanan');
+            parsed.push({
+              mode,
+              startTs: Number.isFinite(startTs) ? startTs : pts[0].ts,
+              endTs: Number.isFinite(endTs) ? endTs : pts[pts.length - 1].ts,
+              points: pts
+            });
+          }
+        }
+      }
+
+      // Format Lama Google Takeout: timelineObjects
+      if (Array.isArray(json.timelineObjects)) {
+        for (const obj of json.timelineObjects) {
+          const act = obj.activitySegment;
+          if (!act) continue;
+          const startTs = act.duration?.startTimestamp ? Date.parse(act.duration.startTimestamp) :
+                          (act.duration?.startTimestampMs ? Number(act.duration.startTimestampMs) : Date.now());
+          const endTs = act.duration?.endTimestamp ? Date.parse(act.duration.endTimestamp) :
+                        (act.duration?.endTimestampMs ? Number(act.duration.endTimestampMs) : startTs + 600000);
+          const pts = [];
+
+          const pushE7 = (latE7, lngE7, ts) => {
+            if (typeof latE7 === 'number' && typeof lngE7 === 'number') {
+              pts.push({ lat: latE7 / 1e7, lng: lngE7 / 1e7, ts });
+            }
+          };
+
+          if (act.startLocation) pushE7(act.startLocation.latitudeE7, act.startLocation.longitudeE7, startTs);
+
+          if (act.waypointPath?.waypoints) {
+            const wps = act.waypointPath.waypoints;
+            wps.forEach((w, idx) => {
+              const t = startTs + ((endTs - startTs) * (idx + 1)) / (wps.length + 1);
+              pushE7(w.latE7, w.lngE7, t);
+            });
+          } else if (act.simplifiedRawPath?.points) {
+            for (const p of act.simplifiedRawPath.points) {
+              const t = p.timestamp ? Date.parse(p.timestamp) : (p.timestampMs ? Number(p.timestampMs) : startTs);
+              pushE7(p.latE7, p.lngE7, t);
+            }
+          }
+
+          if (act.endLocation) pushE7(act.endLocation.latitudeE7, act.endLocation.longitudeE7, endTs);
+
+          if (pts.length >= 2) {
+            parsed.push({
+              mode: mapModeLabel(act.activityType || act.activities?.[0]?.activityType),
+              startTs,
+              endTs,
+              points: pts
+            });
+          }
+        }
+      }
+
+      parsed.sort((a, b) => a.startTs - b.startTs);
+      return parsed.map((t, i) => ({ ...t, id: i + 1 }));
+    }
+
+    // =========================================================================
+    // 4. FILTER LONJAKAN GPS (SPIKE) & PROSES TRIP
+    // =========================================================================
+    function filterTripSpikes(points) {
+      if (!Array.isArray(points) || points.length <= 2) {
+        return { points: points || [], removed: 0 };
+      }
+      const clean = [points[0]];
+      let removed = 0;
+
+      for (let i = 1; i < points.length; i++) {
+        const prev = clean[clean.length - 1];
+        const curr = points[i];
+        const next = points[i + 1];
+
+        const dPrev = haversineKm(prev.lat, prev.lng, curr.lat, curr.lng);
+        const dtHours = Math.max(0.0005, Math.abs((curr.ts || 0) - (prev.ts || 0)) / 3600000);
+        const speedKmh = dPrev / dtHours;
+
+        let isSpike = false;
+        if (next) {
+          const dNext = haversineKm(curr.lat, curr.lng, next.lat, next.lng);
+          const dSkip = haversineKm(prev.lat, prev.lng, next.lat, next.lng);
+          // Lonjakan keluar dan langsung balik lagi
+          if (dPrev > 2.2 && dNext > 2.2 && dSkip < Math.min(dPrev, dNext) * 0.45) {
+            isSpike = true;
+          }
+        }
+        if (!isSpike && dPrev > 3.5 && speedKmh > 180) {
+          isSpike = true;
+        }
+
+        if (isSpike) {
+          removed++;
+        } else {
+          clean.push(curr);
+        }
+      }
+
+      return { points: clean.length >= 2 ? clean : points, removed };
+    }
+
+    function prepareTrips(rawList, enableSpikeFilter) {
+      let totalSpikesRemoved = 0;
+      let cumulativeKm = 0;
+      const processed = [];
+
+      rawList.forEach((raw, idx) => {
+        const res = enableSpikeFilter ? filterTripSpikes(raw.points) : { points: raw.points, removed: 0 };
+        totalSpikesRemoved += res.removed;
+        const pts = res.points;
+        if (pts.length < 2) return;
+
+        const segDist = [0];
+        let tripKm = 0;
+        for (let i = 1; i < pts.length; i++) {
+          const d = haversineKm(pts[i - 1].lat, pts[i - 1].lng, pts[i].lat, pts[i].lng);
+          tripKm += Number.isFinite(d) ? d : 0;
+          segDist.push(tripKm);
+        }
+
+        const startKm = cumulativeKm;
+        cumulativeKm += tripKm;
+        const color = tripColor(idx);
+
+        processed.push({
+          id: idx + 1,
+          mode: raw.mode || 'Perjalanan',
+          startTs: raw.startTs,
+          endTs: raw.endTs,
+          points: pts,
+          segDist,
+          distanceKm: tripKm,
+          startKm,
+          endKm: cumulativeKm,
+          color
+        });
+      });
+
+      // Bagi porsi waktu animasi proporsional dengan akar jarak + bobot dasar agar semua rute terlihat enak
+      const weights = processed.map(t => Math.max(0.4, Math.sqrt(Math.max(0.1, t.distanceKm))));
+      const weightSum = weights.reduce((a, b) => a + b, 0) || 1;
+      let acc = 0;
+      processed.forEach((t, i) => {
+        t.tStart = acc / weightSum;
+        acc += weights[i];
+        t.tEnd = acc / weightSum;
+      });
+
+      return { trips: processed, totalKm: cumulativeKm, removedSpikes: totalSpikesRemoved };
+    }
+
+    // =========================================================================
+    // 5. KONFIGURASI 5 LAYER PETA GRATIS (WAJIB crossOrigin: true)
+    // =========================================================================
+    const MAP_LAYERS = {
+      carto_dark: {
+        name: 'CARTO Dark',
+        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        subdomains: 'abcd',
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        isOsmDark: false
+      },
+      carto_voyager: {
+        name: 'CARTO Voyager',
+        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        subdomains: 'abcd',
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        isOsmDark: false
+      },
+      osm: {
+        name: 'OpenStreetMap',
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        subdomains: '',
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+        isOsmDark: false
+      },
+      osm_dark: {
+        name: 'OSM Mode Gelap',
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        subdomains: '',
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+        isOsmDark: true
+      },
+      opentopo: {
+        name: 'OpenTopoMap',
+        url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+        subdomains: 'abc',
+        maxZoom: 17,
+        attribution: '&copy; OpenStreetMap &copy; OpenTopoMap',
+        isOsmDark: false
+      }
+    };
+
+    // =========================================================================
+    // 6. STATE APLIKASI & INISIALISASI LEAFLET
+    // =========================================================================
+    const state = {
+      rawTrips: rawTripsSource,
+      sourceLabel: 'Data Contoh Sintetis',
+      trips: [],
+      totalKm: 0,
+      removedSpikes: 0,
+      spikeFilterEnabled: false,
+      layerKey: 'carto_dark',
+      durationSec: 30,
+      cameraMode: 'fit', // 'fit' | 'follow'
+      resolution: '720x1280',
+      isPlaying: true,
+      progress: 0, // 0..1
+      lastFrameAt: performance.now(),
+      // Anti-rekursi & camera throttle guards
+      isDrawing: false,
+      isUpdatingCamera: false,
+      lastFollowPanAt: 0,
+      lastFollowedLatLng: null,
+      // Export state
+      exportAbort: false,
+      lastExportBlobUrl: null,
+      lastExportFilename: 'linimasa-2026-studio.mp4',
+      // Screen recorder WebM state
+      webmRecorder: null,
+      webmChunks: []
+    };
+
+    const mapEl = document.getElementById('map');
+    const canvas = document.getElementById('routeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const map = L.map(mapEl, {
+      zoomControl: false,
+      attributionControl: true,
+      preferCanvas: true,
+      fadeAnimation: false
+    }).setView([-6.9175, 107.6300], 13);
+
+    let activeTileLayer = null;
+
+    function setMapLayer(key) {
+      const cfg = MAP_LAYERS[key] || MAP_LAYERS.carto_dark;
+      state.layerKey = key;
+
+      if (activeTileLayer) {
+        map.removeLayer(activeTileLayer);
+      }
+      activeTileLayer = L.tileLayer(cfg.url, {
+        subdomains: cfg.subdomains || 'abc',
+        maxZoom: cfg.maxZoom,
+        attribution: cfg.attribution,
+        crossOrigin: true
+      }).addTo(map);
+
+      if (cfg.isOsmDark) {
+        mapEl.classList.add('osm-dark-tiles');
+      } else {
+        mapEl.classList.remove('osm-dark-tiles');
+      }
+
+      updateExportSummary();
+    }
+
+    function resizeCanvas() {
+      const rect = mapEl.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame(state.progress, performance.now());
+    }
+
+    function getAllBounds() {
+      const latlngs = [];
+      state.trips.forEach(t => t.points.forEach(p => latlngs.push([p.lat, p.lng])));
+      if (!latlngs.length) return L.latLngBounds([[-6.93, 107.59], [-6.91, 107.67]]);
+      return L.latLngBounds(latlngs);
+    }
+
+    function fitAllRoutes() {
+      if (state.isUpdatingCamera) return;
+      state.isUpdatingCamera = true;
+      try {
+        map.fitBounds(getAllBounds(), { padding: [46, 118], maxZoom: 15, animate: false });
+      } finally {
+        setTimeout(() => { state.isUpdatingCamera = false; }, 50);
+      }
+    }
+
+    // =========================================================================
+    // 7. INTERPOLASI & RENDER FRAME (TERPISAH TOTAL DARI map.panTo!)
+    // =========================================================================
+    function getSnapshotAtProgress(progress) {
+      const clamped = Math.max(0, Math.min(1, progress));
+      const trips = state.trips;
+      if (!trips.length) return null;
+
+      let activeIdx = trips.length - 1;
+      for (let i = 0; i < trips.length; i++) {
+        if (clamped <= trips[i].tEnd || i === trips.length - 1) {
+          activeIdx = i;
+          break;
+        }
+      }
+
+      const trip = trips[activeIdx];
+      const span = Math.max(1e-6, trip.tEnd - trip.tStart);
+      const localP = Math.max(0, Math.min(1, (clamped - trip.tStart) / span));
+      const targetDist = localP * trip.distanceKm;
+
+      const pts = trip.points;
+      const segs = trip.segDist;
+      let segIdx = 0;
+      for (let i = 1; i < segs.length; i++) {
+        if (targetDist <= segs[i] || i === segs.length - 1) {
+          segIdx = i - 1;
+          break;
+        }
+      }
+
+      const d0 = segs[segIdx] || 0;
+      const d1 = segs[segIdx + 1] || d0;
+      const frac = d1 > d0 ? Math.max(0, Math.min(1, (targetDist - d0) / (d1 - d0))) : 1;
+      const p0 = pts[segIdx];
+      const p1 = pts[Math.min(pts.length - 1, segIdx + 1)];
+
+      const headLat = p0.lat + (p1.lat - p0.lat) * frac;
+      const headLng = p0.lng + (p1.lng - p0.lng) * frac;
+      const headTs = Math.round((p0.ts || trip.startTs) + ((p1.ts || trip.endTs) - (p0.ts || trip.startTs)) * frac);
+
+      return {
+        progress: clamped,
+        activeIdx,
+        trip,
+        segIdx,
+        headLat,
+        headLng,
+        headTs,
+        activeTripKm: targetDist,
+        totalKmSoFar: trip.startKm + targetDist
+      };
+    }
+
+    // drawFrame() HANYA menggambar canvas + HUD dan mengembalikan headLatLng (TIDAK memanggil map.panTo)
+    function drawFrame(progress, nowMs) {
+      if (state.isDrawing) return null;
+      state.isDrawing = true;
+      try {
+        const rect = mapEl.getBoundingClientRect();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        const snap = getSnapshotAtProgress(progress);
+        if (!snap) return null;
+
+        const project = (lat, lng) => map.latLngToContainerPoint([lat, lng]);
+
+        // 1. Gambar rute yang sudah selesai (warna lebih redup)
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = 0; i < snap.activeIdx; i++) {
+          const t = state.trips[i];
+          if (t.points.length < 2) continue;
+          ctx.beginPath();
+          const first = project(t.points[0].lat, t.points[0].lng);
+          ctx.moveTo(first.x, first.y);
+          for (let j = 1; j < t.points.length; j++) {
+            const pt = project(t.points[j].lat, t.points[j].lng);
+            ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = t.color.dim;
+          ctx.lineWidth = 2.4;
+          ctx.shadowBlur = 0;
+          ctx.stroke();
+        }
+
+        // 2. Gambar rute aktif (outer neon glow + garis inti terang)
+        const activeTrip = snap.trip;
+        const headPt = project(snap.headLat, snap.headLng);
+
+        ctx.beginPath();
+        const aFirst = project(activeTrip.points[0].lat, activeTrip.points[0].lng);
+        ctx.moveTo(aFirst.x, aFirst.y);
+        for (let j = 1; j <= snap.segIdx; j++) {
+          const pt = project(activeTrip.points[j].lat, activeTrip.points[j].lng);
+          ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.lineTo(headPt.x, headPt.y);
+
+        // Outer neon glow
+        ctx.save();
+        ctx.strokeStyle = activeTrip.color.glow;
+        ctx.lineWidth = 9;
+        ctx.shadowColor = activeTrip.color.core;
+        ctx.shadowBlur = 16;
+        ctx.stroke();
+        ctx.restore();
+
+        // Bright core line
+        ctx.strokeStyle = activeTrip.color.core;
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+
+        // 3. Pulsing white head dot
+        const pulse = 0.5 + 0.5 * Math.sin((nowMs || performance.now()) * 0.008);
+        ctx.beginPath();
+        ctx.arc(headPt.x, headPt.y, 7 + pulse * 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = activeTrip.color.glow;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(headPt.x, headPt.y, 4.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = activeTrip.color.core;
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // 4. Update DOM HUD
+        updateHUD(snap);
+
+        return { lat: snap.headLat, lng: snap.headLng };
+      } finally {
+        state.isDrawing = false;
+      }
+    }
+
+    // DOM references for HUD
+    const dom = {
+      hudDateRange: document.getElementById('hudDateRange'),
+      hudActiveDate: document.getElementById('hudActiveDate'),
+      hudModeNote: document.getElementById('hudModeNote'),
+      hudTotalKm: document.getElementById('hudTotalKm'),
+      hudTripCounter: document.getElementById('hudTripCounter'),
+      hudActiveSwatch: document.getElementById('hudActiveSwatch'),
+      hudActiveMode: document.getElementById('hudActiveMode'),
+      hudActiveTripKm: document.getElementById('hudActiveTripKm'),
+      hudProgressBar: document.getElementById('hudProgressBar'),
+      hudTimecode: document.getElementById('hudTimecode'),
+      hudSourceBadge: document.getElementById('hudSourceBadge'),
+      scrubberTime: document.getElementById('scrubberTime'),
+      progressSlider: document.getElementById('progressSlider'),
+      tripLogList: document.getElementById('tripLogList'),
+      tripLogCount: document.getElementById('tripLogCount'),
+      spikeStatusText: document.getElementById('spikeStatusText'),
+      exportSummaryText: document.getElementById('exportSummaryText')
+    };
+
+    let lastHighlightedTripIdx = -1;
+
+    function updateHUD(snap) {
+      dom.hudActiveDate.textContent = formatDateShortID(snap.headTs);
+      dom.hudModeNote.textContent = snap.trip.mode;
+      dom.hudTotalKm.textContent = formatKmID(snap.totalKmSoFar);
+      dom.hudTripCounter.textContent = `Perjalanan ${snap.activeIdx + 1} / ${state.trips.length}`;
+      dom.hudActiveSwatch.style.backgroundColor = snap.trip.color.core;
+      dom.hudActiveMode.textContent = snap.trip.mode;
+      dom.hudActiveTripKm.textContent = `${formatKmID(snap.activeTripKm)} km`;
+      dom.hudProgressBar.style.width = `${(snap.progress * 100).toFixed(2)}%`;
+
+      const curSec = snap.progress * state.durationSec;
+      const tc = `${formatTimecode(curSec)} / ${formatTimecode(state.durationSec)}`;
+      dom.hudTimecode.textContent = tc;
+      dom.scrubberTime.textContent = tc;
+
+      if (document.activeElement !== dom.progressSlider) {
+        dom.progressSlider.value = String(Math.round(snap.progress * 1000));
+      }
+
+      if (lastHighlightedTripIdx !== snap.activeIdx) {
+        lastHighlightedTripIdx = snap.activeIdx;
+        const rows = dom.tripLogList.querySelectorAll('[data-trip-idx]');
+        rows.forEach(row => {
+          const idx = Number(row.getAttribute('data-trip-idx'));
+          if (idx === snap.activeIdx) {
+            row.classList.add('bg-sky-500/15', 'border-sky-400/40');
+            row.classList.remove('bg-zinc-950/60', 'border-white/5');
+          } else {
+            row.classList.remove('bg-sky-500/15', 'border-sky-400/40');
+            row.classList.add('bg-zinc-950/60', 'border-white/5');
+          }
+        });
+      }
+    }
+
+    // Event redraw saat peta digeser/zoom (aman karena drawFrame tidak panggil panTo!)
+    map.on('move zoom viewreset', () => {
+      if (!state.isDrawing) {
+        drawFrame(state.progress, performance.now());
+      }
+    });
+
+    // Loop animasi utama — HANYA di sini pan kamera dijalankan dengan throttling >= 350ms
+    function animateLoop(now) {
+      const dtSec = Math.min(0.1, Math.max(0, (now - state.lastFrameAt) / 1000));
+      state.lastFrameAt = now;
+
+      if (state.isPlaying && state.trips.length > 0) {
+        state.progress += dtSec / state.durationSec;
+        if (state.progress >= 1) {
+          state.progress = 0; // loop halus
+        }
+      }
+
+      const activeHead = drawFrame(state.progress, now);
+
+      // Camera Follow Mode dengan guard anti-rekursi & throttle minimal 350ms
+      if (
+        state.cameraMode === 'follow' &&
+        activeHead &&
+        !state.isUpdatingCamera &&
+        now - state.lastFollowPanAt >= 350
+      ) {
+        const prev = state.lastFollowedLatLng;
+        const movedEnough = !prev ||
+          Math.abs(prev.lat - activeHead.lat) > 0.00025 ||
+          Math.abs(prev.lng - activeHead.lng) > 0.00025;
+
+        if (movedEnough) {
+          // WAJIB perbarui state SEBELUM memanggil map.panTo()
+          state.lastFollowedLatLng = { lat: activeHead.lat, lng: activeHead.lng };
+          state.lastFollowPanAt = now;
+          state.isUpdatingCamera = true;
+          try {
+            map.panTo([activeHead.lat, activeHead.lng], { animate: true, duration: 0.3 });
+          } finally {
+            setTimeout(() => { state.isUpdatingCamera = false; }, 120);
+          }
+        }
+      }
+
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 8. REBUILD DATA & UI TRIP LOG
+    // =========================================================================
+    function rebuildTrips(resetProgress = false) {
+      const res = prepareTrips(state.rawTrips, state.spikeFilterEnabled);
+      state.trips = res.trips;
+      state.totalKm = res.totalKm;
+      state.removedSpikes = res.removedSpikes;
+
+      if (resetProgress) state.progress = 0;
+
+      if (state.trips.length > 0) {
+        const firstTs = state.trips[0].startTs;
+        const lastTs = state.trips[state.trips.length - 1].endTs;
+        dom.hudDateRange.textContent = `${formatDateOnlyID(firstTs)} – ${formatDateOnlyID(lastTs)}`;
+      }
+      dom.hudSourceBadge.textContent = state.sourceLabel;
+      dom.tripLogCount.textContent = `${state.trips.length} rute • ${formatKmID(state.totalKm)} km`;
+
+      if (state.spikeFilterEnabled) {
+        dom.spikeStatusText.textContent = res.removedSpikes > 0
+          ? `Aktif: ${res.removedSpikes} titik lonjakan GPS disaring (total ${formatKmID(state.totalKm)} km)`
+          : `Aktif: tidak ada lonjakan GPS terdeteksi`;
+      } else {
+        dom.spikeStatusText.textContent = `Nonaktif • total jarak mentah ${formatKmID(state.totalKm)} km`;
+      }
+
+      renderTripLog();
+      updateExportSummary();
+
+      if (state.cameraMode === 'fit') {
+        fitAllRoutes();
+      } else if (state.trips.length > 0) {
+        const snap = getSnapshotAtProgress(state.progress);
+        if (snap) {
+          state.isUpdatingCamera = true;
+          map.setView([snap.headLat, snap.headLng], 14, { animate: false });
+          setTimeout(() => { state.isUpdatingCamera = false; }, 60);
+        }
+      }
+      drawFrame(state.progress, performance.now());
+    }
+
+    function renderTripLog() {
+      dom.tripLogList.innerHTML = '';
+      lastHighlightedTripIdx = -1;
+      const frag = document.createDocumentFragment();
+
+      state.trips.forEach((t, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-trip-idx', String(idx));
+        btn.className = 'w-full text-left flex items-center justify-between gap-2 rounded-xl bg-zinc-950/60 hover:bg-zinc-800/80 border border-white/5 px-3 py-2 transition';
+        btn.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${t.color.core}; box-shadow:0 0 8px ${t.color.glow};"></span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-zinc-100 truncate">#${t.id} • ${t.mode}</div>
+              <div class="text-[10px] font-mono text-zinc-400">${formatDateShortID(t.startTs)}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 font-mono text-[11px] font-semibold text-zinc-200">${formatKmID(t.distanceKm)} km</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.progress = Math.min(0.999, t.tStart + 0.0005);
+          state.lastFollowedLatLng = null;
+          drawFrame(state.progress, performance.now());
+          if (state.cameraMode === 'follow') {
+            const p = t.points[0];
+            state.lastFollowedLatLng = { lat: p.lat, lng: p.lng };
+            state.lastFollowPanAt = performance.now();
+            state.isUpdatingCamera = true;
+            map.setView([p.lat, p.lng], Math.max(map.getZoom(), 14), { animate: true });
+            setTimeout(() => { state.isUpdatingCamera = false; }, 120);
+          }
+        });
+        frag.appendChild(btn);
+      });
+
+      dom.tripLogList.appendChild(frag);
+    }
+
+    function updateExportSummary() {
+      const layerName = MAP_LAYERS[state.layerKey]?.name || state.layerKey;
+      const camLabel = state.cameraMode === 'follow' ? 'Ikuti' : 'Tetap';
+      const filterLabel = state.spikeFilterEnabled ? 'Filter On' : 'Filter Off';
+      const resLabel = state.resolution.replace('x', '×');
+      dom.exportSummaryText.textContent = `${state.durationSec} dtk • ${layerName} • ${camLabel} • ${filterLabel} • ${resLabel}`;
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS KONTROL UI
+    // =========================================================================
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const playPauseLabel = document.getElementById('playPauseLabel');
+
+    function syncPlayButton() {
+      playPauseIcon.textContent = state.isPlaying ? '⏸' : '▶';
+      playPauseLabel.textContent = state.isPlaying ? 'Jeda' : 'Putar';
+    }
+
+    btnPlayPause.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      state.lastFrameAt = performance.now();
+      syncPlayButton();
+    });
+
+    document.getElementById('btnRestart').addEventListener('click', () => {
+      state.progress = 0;
+      state.isPlaying = true;
+      state.lastFollowedLatLng = null;
+      state.lastFrameAt = performance.now();
+      syncPlayButton();
+      drawFrame(0, performance.now());
+    });
+
+    dom.progressSlider.addEventListener('input', (e) => {
+      state.progress = Number(e.target.value) / 1000;
+      drawFrame(state.progress, performance.now());
+    });
+
+    document.getElementById('layerSelect').addEventListener('change', (e) => {
+      setMapLayer(e.target.value);
+    });
+
+    document.getElementById('durationSelect').addEventListener('change', (e) => {
+      state.durationSec = Number(e.target.value) || 30;
+      updateExportSummary();
+      drawFrame(state.progress, performance.now());
+    });
+
+    document.getElementById('cameraSelect').addEventListener('change', (e) => {
+      state.cameraMode = e.target.value;
+      state.lastFollowedLatLng = null;
+      updateExportSummary();
+      if (state.cameraMode === 'fit') {
+        fitAllRoutes();
+      } else {
+        const snap = getSnapshotAtProgress(state.progress);
+        if (snap) {
+          state.lastFollowedLatLng = { lat: snap.headLat, lng: snap.headLng };
+          state.lastFollowPanAt = performance.now();
+          state.isUpdatingCamera = true;
+          map.setView([snap.headLat, snap.headLng], Math.max(map.getZoom(), 14), { animate: true });
+          setTimeout(() => { state.isUpdatingCamera = false; }, 120);
+        }
+      }
+    });
+
+    document.getElementById('spikeFilterToggle').addEventListener('change', (e) => {
+      state.spikeFilterEnabled = e.target.checked;
+      rebuildTrips(false);
+      showToast(
+        state.spikeFilterEnabled
+          ? `Filter GPS aktif (${state.removedSpikes} titik lonjakan disaring).`
+          : 'Filter lonjakan GPS dinonaktifkan.',
+        'info'
+      );
+    });
+
+    document.getElementById('resolutionSelect').addEventListener('change', (e) => {
+      state.resolution = e.target.value;
+      updateExportSummary();
+    });
+
+    // Mode Rekam (Fokus 9:16)
+    function toggleFocusMode(force) {
+      const next = typeof force === 'boolean' ? force : !document.body.classList.contains('focus-mode');
+      document.body.classList.toggle('focus-mode', next);
+      setTimeout(() => {
+        map.invalidateSize();
+        resizeCanvas();
+        if (state.cameraMode === 'fit') fitAllRoutes();
+      }, 60);
+    }
+
+    document.getElementById('btnFocusMode').addEventListener('click', () => toggleFocusMode(true));
+    document.getElementById('exitFocusBtn').addEventListener('click', () => toggleFocusMode(false));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('focus-mode')) {
+        toggleFocusMode(false);
+      }
+    });
+
+    // Upload Linimasa.json (100% lokal di browser)
+    document.getElementById('fileUploadInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const json = JSON.parse(text);
+        const trips = parseGoogleTimelineJSON(json);
+        if (!trips.length) {
+          showToast('Tidak ditemukan rute perjalanan valid di file JSON tersebut.', 'error');
+          return;
+        }
+        state.rawTrips = trips;
+        state.sourceLabel = file.name.length > 22 ? file.name.slice(0, 19) + '...' : file.name;
+        rebuildTrips(true);
+        showToast(`Berhasil memuat ${trips.length} perjalanan dari ${file.name} (100% lokal).`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal membaca file JSON. Pastikan format Google Timeline valid.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // =========================================================================
+    // 10. REKAM LAYAR SEKUNDER (WebM)
+    // =========================================================================
+    const btnRecordWebm = document.getElementById('btnRecordWebm');
+    btnRecordWebm.addEventListener('click', async () => {
+      if (state.webmRecorder && state.webmRecorder.state === 'recording') {
+        state.webmRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        showToast('Browser ini tidak mendukung Rekam Layar. Gunakan Download MP4 Langsung.', 'error');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: 30 },
+          audio: false
+        });
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9'
+          : 'video/webm';
+        state.webmChunks = [];
+        const recorder = new MediaRecorder(stream, { mimeType: mime });
+        state.webmRecorder = recorder;
+
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) state.webmChunks.push(ev.data);
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          btnRecordWebm.textContent = '⏺ Rekam Layar (WebM)';
+          if (state.webmChunks.length > 0) {
+            const blob = new Blob(state.webmChunks, { type: mime });
+            triggerDownload(URL.createObjectURL(blob), `linimasa-2026-screen-${Date.now()}.webm`);
+            showToast('Rekaman layar WebM berhasil diunduh.', 'success');
+          }
+        };
+        stream.getVideoTracks()[0].addEventListener('ended', () => {
+          if (recorder.state === 'recording') recorder.stop();
+        });
+
+        recorder.start();
+        btnRecordWebm.textContent = '⏹ Hentikan Rekam';
+        showToast('Rekam layar dimulai. Klik "Hentikan Rekam" bila selesai.', 'info');
+      } catch (err) {
+        showToast('Rekam layar dibatalkan atau izin ditolak.', 'info');
+      }
+    });
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    // =========================================================================
+    // 11. EKSPOR VIDEO MP4 LANGSUNG (WebCodecs + mp4-muxer@5.2.2 + MediaRecorder Fallback)
+    // =========================================================================
+    const modal = {
+      root: document.getElementById('exportModal'),
+      title: document.getElementById('exportModalTitle'),
+      subtitle: document.getElementById('exportModalSubtitle'),
+      percent: document.getElementById('exportPercentBadge'),
+      preview: document.getElementById('exportPreviewCanvas'),
+      frameCounter: document.getElementById('exportFrameCounter'),
+      bar: document.getElementById('exportProgressBar'),
+      eta: document.getElementById('exportEtaText'),
+      phase: document.getElementById('exportPhaseText'),
+      corsWarn: document.getElementById('exportCorsWarning'),
+      btnCancel: document.getElementById('btnCancelExport'),
+      btnRedownload: document.getElementById('btnRedownloadExport'),
+      btnClose: document.getElementById('btnCloseExportModal')
+    };
+
+    modal.btnCancel.addEventListener('click', () => {
+      state.exportAbort = true;
+      modal.phase.textContent = 'Membatalkan...';
+    });
+
+    modal.btnRedownload.addEventListener('click', () => {
+      if (state.lastExportBlobUrl) {
+        triggerDownload(state.lastExportBlobUrl, state.lastExportFilename);
+      }
+    });
+
+    modal.btnClose.addEventListener('click', () => {
+      modal.root.classList.add('hidden');
+    });
+
+    // Proyeksi Web Mercator untuk ekspor canvas
+    function latLngToWorldPx(lat, lng, zoom) {
+      const scale = 256 * Math.pow(2, zoom);
+      const x = ((lng + 180) / 360) * scale;
+      const sinLat = Math.sin((lat * Math.PI) / 180);
+      const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+      return { x, y };
+    }
+
+    function computeFitZoomAndCenter(outW, outH) {
+      const bounds = getAllBounds();
+      const sw = bounds.getSouthWest();
+      const ne = bounds.getNorthEast();
+      const centerLat = (sw.lat + ne.lat) / 2;
+      const centerLng = (sw.lng + ne.lng) / 2;
+
+      const padX = outW * 0.14;
+      const padY = outH * 0.22;
+      const availW = Math.max(100, outW - padX * 2);
+      const availH = Math.max(100, outH - padY * 2);
+
+      let chosenZoom = 12;
+      for (let z = 16; z >= 4; z--) {
+        const pSW = latLngToWorldPx(sw.lat, sw.lng, z);
+        const pNE = latLngToWorldPx(ne.lat, ne.lng, z);
+        const spanW = Math.abs(pNE.x - pSW.x);
+        const spanH = Math.abs(pSW.y - pNE.y);
+        if (spanW <= availW && spanH <= availH) {
+          chosenZoom = z;
+          break;
+        }
+      }
+      return { centerLat, centerLng, zoom: chosenZoom };
+    }
+
+    function isImageCorsSafe(img) {
+      try {
+        const testC = document.createElement('canvas');
+        testC.width = 1;
+        testC.height = 1;
+        const tctx = testC.getContext('2d');
+        tctx.drawImage(img, 0, 0, 1, 1);
+        tctx.getImageData(0, 0, 1, 1);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function buildTileUrl(layerCfg, z, x, y) {
+      const subs = layerCfg.subdomains || 'abc';
+      const s = subs.length ? subs[(Math.abs(x + y)) % subs.length] : '';
+      return layerCfg.url
+        .replace('{s}', s)
+        .replace('{z}', String(z))
+        .replace('{x}', String(x))
+        .replace('{y}', String(y))
+        .replace('{r}', '');
+    }
+
+    async function loadExportTiles(tileSpecs, layerCfg) {
+      const cache = new Map();
+      let corsBlockedCount = 0;
+
+      // 1. Coba pakai ulang tile Leaflet yang sudah ada di DOM & lolos tes anti-CORS taint
+      const domTiles = mapEl.querySelectorAll('img.leaflet-tile');
+      const domByUrl = new Map();
+      domTiles.forEach(img => {
+        if (img.complete && img.naturalWidth > 0 && img.src) {
+          domByUrl.set(img.src, img);
+        }
+      });
+
+      const toFetch = [];
+      for (const spec of tileSpecs) {
+        const url = buildTileUrl(layerCfg, spec.z, spec.x, spec.y);
+        const key = `${spec.z}/${spec.x}/${spec.y}`;
+        if (cache.has(key)) continue;
+
+        const existing = domByUrl.get(url);
+        if (existing && isImageCorsSafe(existing)) {
+          cache.set(key, existing);
+        } else {
+          toFetch.push({ key, url });
+        }
+      }
+
+      // 2. Unduh tile tambahan dengan crossOrigin = 'anonymous' (maks. 6 paralel)
+      let cursor = 0;
+      const concurrency = 6;
+
+      async function worker() {
+        while (cursor < toFetch.length && !state.exportAbort) {
+          const item = toFetch[cursor++];
+          try {
+            const img = await new Promise((resolve, reject) => {
+              const im = new Image();
+              im.crossOrigin = 'anonymous';
+              const timer = setTimeout(() => reject(new Error('timeout')), 6500);
+              im.onload = () => {
+                clearTimeout(timer);
+                resolve(im);
+              };
+              im.onerror = () => {
+                clearTimeout(timer);
+                reject(new Error('load error'));
+              };
+              im.src = item.url;
+            });
+            if (isImageCorsSafe(img)) {
+              cache.set(item.key, img);
+            } else {
+              corsBlockedCount++;
+            }
+          } catch {
+            corsBlockedCount++;
+          }
+        }
+      }
+
+      const workers = Array.from({ length: Math.min(concurrency, toFetch.length) }, () => worker());
+      await Promise.all(workers);
+
+      return { cache, corsBlockedCount };
+    }
+
+    function drawCartographicFallbackGrid(eCtx, outW, outH, centerWorld, scale) {
+      eCtx.fillStyle = '#0b0f17';
+      eCtx.fillRect(0, 0, outW, outH);
+      const step = 64 * scale;
+      const offX = ((-centerWorld.x) % step + step) % step;
+      const offY = ((-centerWorld.y) % step + step) % step;
+
+      eCtx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      eCtx.lineWidth = Math.max(1, scale * 0.7);
+      eCtx.beginPath();
+      for (let x = offX; x < outW; x += step) {
+        eCtx.moveTo(x, 0);
+        eCtx.lineTo(x, outH);
+      }
+      for (let y = offY; y < outH; y += step) {
+        eCtx.moveTo(0, y);
+        eCtx.lineTo(outW, y);
+      }
+      eCtx.stroke();
+    }
+
+    function drawMapTilesToCanvas(eCtx, outW, outH, centerLat, centerLng, zoom, tileCache, isOsmDark) {
+      const centerWorld = latLngToWorldPx(centerLat, centerLng, zoom);
+      const scale = outW / 400;
+      const tileZ = Math.round(zoom);
+      const zScale = Math.pow(2, zoom - tileZ);
+      const tilePx = 256 * zScale;
+
+      const leftWorld = centerWorld.x - outW / 2;
+      const topWorld = centerWorld.y - outH / 2;
+      const minTX = Math.floor(leftWorld / tilePx);
+      const maxTX = Math.floor((leftWorld + outW) / tilePx);
+      const minTY = Math.floor(topWorld / tilePx);
+      const maxTY = Math.floor((topWorld + outH) / tilePx);
+      const maxIdx = Math.pow(2, tileZ);
+
+      drawCartographicFallbackGrid(eCtx, outW, outH, centerWorld, scale);
+
+      const filterStr = 'invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%)';
+      const supportsCanvasFilter = typeof eCtx.filter === 'string';
+
+      eCtx.save();
+      if (isOsmDark && supportsCanvasFilter) {
+        eCtx.filter = filterStr;
+      }
+
+      let drewAny = false;
+      for (let tx = minTX; tx <= maxTX; tx++) {
+        for (let ty = minTY; ty <= maxTY; ty++) {
+          if (ty < 0 || ty >= maxIdx) continue;
+          const wrappedX = ((tx % maxIdx) + maxIdx) % maxIdx;
+          const key = `${tileZ}/${wrappedX}/${ty}`;
+          const img = tileCache.get(key);
+          if (img) {
+            const dx = Math.floor(tx * tilePx - leftWorld);
+            const dy = Math.floor(ty * tilePx - topWorld);
+            eCtx.drawImage(img, dx, dy, Math.ceil(tilePx) + 1, Math.ceil(tilePx) + 1);
+            drewAny = true;
+          }
+        }
+      }
+      eCtx.restore();
+
+      // Fallback manipulasi pixel bila browser tidak mendukung ctx.filter pada mode OSM Gelap
+      if (isOsmDark && !supportsCanvasFilter && drewAny) {
+        try {
+          const imgData = eCtx.getImageData(0, 0, outW, outH);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] = Math.round((255 - d[i]) * 0.88);
+            d[i + 1] = Math.round((255 - d[i + 1]) * 0.88);
+            d[i + 2] = Math.round((255 - d[i + 2]) * 0.92);
+          }
+          eCtx.putImageData(imgData, 0, 0);
+        } catch {
+          // Abaikan jika canvas tainted
+        }
+      }
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function drawExportHUD(eCtx, outW, outH, snap, curSec) {
+      const s = outW / 400;
+      const pad = 16 * s;
+
+      // Vignette tipis
+      const vig = eCtx.createRadialGradient(
+        outW / 2, outH / 2, outW * 0.35,
+        outW / 2, outH / 2, outH * 0.65
+      );
+      vig.addColorStop(0, 'rgba(9,9,11,0)');
+      vig.addColorStop(1, 'rgba(9,9,11,0.62)');
+      eCtx.fillStyle = vig;
+      eCtx.fillRect(0, 0, outW, outH);
+
+      // TOP HUD GLASS
+      const topH = 56 * s;
+      eCtx.save();
+      roundRectPath(eCtx, pad, pad, outW - pad * 2, topH, 16 * s);
+      eCtx.fillStyle = 'rgba(9, 9, 11, 0.72)';
+      eCtx.fill();
+      eCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      eCtx.lineWidth = 1.2 * s;
+      eCtx.stroke();
+
+      // Pulsing emerald dot
+      eCtx.beginPath();
+      eCtx.arc(pad + 16 * s, pad + 21 * s, 4 * s, 0, Math.PI * 2);
+      eCtx.fillStyle = '#34d399';
+      eCtx.fill();
+
+      eCtx.fillStyle = '#f4f4f5';
+      eCtx.font = `800 ${11 * s}px Inter, sans-serif`;
+      eCtx.textBaseline = 'middle';
+      eCtx.fillText('LINIMASA 2026', pad + 28 * s, pad + 21 * s);
+
+      eCtx.fillStyle = '#a1a1aa';
+      eCtx.font = `500 ${9.5 * s}px "JetBrains Mono", monospace`;
+      eCtx.fillText(dom.hudDateRange.textContent, pad + 14 * s, pad + 39 * s);
+
+      // Right badge
+      const dateText = formatDateShortID(snap.headTs);
+      eCtx.font = `600 ${10 * s}px "JetBrains Mono", monospace`;
+      const badgeW = eCtx.measureText(dateText).width + 14 * s;
+      const badgeX = outW - pad - 12 * s - badgeW;
+      roundRectPath(eCtx, badgeX, pad + 10 * s, badgeW, 19 * s, 6 * s);
+      eCtx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+      eCtx.fill();
+      eCtx.fillStyle = '#7dd3fc';
+      eCtx.textAlign = 'right';
+      eCtx.fillText(dateText, outW - pad - 19 * s, pad + 19.5 * s);
+
+      eCtx.fillStyle = '#d4d4d8';
+      eCtx.font = `500 ${9.5 * s}px Inter, sans-serif`;
+      eCtx.fillText(snap.trip.mode, outW - pad - 14 * s, pad + 39 * s);
+      eCtx.restore();
+
+      // BOTTOM HUD GLASS
+      const botH = 92 * s;
+      const botY = outH - pad - botH;
+      eCtx.save();
+      roundRectPath(eCtx, pad, botY, outW - pad * 2, botH, 16 * s);
+      eCtx.fillStyle = 'rgba(9, 9, 11, 0.74)';
+      eCtx.fill();
+      eCtx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      eCtx.lineWidth = 1.2 * s;
+      eCtx.stroke();
+
+      eCtx.fillStyle = '#a1a1aa';
+      eCtx.font = `600 ${8.5 * s}px Inter, sans-serif`;
+      eCtx.textBaseline = 'top';
+      eCtx.fillText('TOTAL JARAK', pad + 14 * s, botY + 12 * s);
+
+      const kmStr = formatKmID(snap.totalKmSoFar);
+      eCtx.fillStyle = '#ffffff';
+      eCtx.font = `800 ${23 * s}px "JetBrains Mono", monospace`;
+      eCtx.fillText(kmStr, pad + 14 * s, botY + 24 * s);
+      const kmW = eCtx.measureText(kmStr).width;
+      eCtx.fillStyle = '#38bdf8';
+      eCtx.font = `600 ${11.5 * s}px Inter, sans-serif`;
+      eCtx.fillText('km', pad + 18 * s + kmW, botY + 34 * s);
+
+      // Right trip counter & active mode
+      eCtx.textAlign = 'right';
+      eCtx.fillStyle = '#e4e4e7';
+      eCtx.font = `600 ${10.5 * s}px "JetBrains Mono", monospace`;
+      eCtx.fillText(`Perjalanan ${snap.activeIdx + 1} / ${state.trips.length}`, outW - pad - 14 * s, botY + 14 * s);
+
+      const activeMeta = `${snap.trip.mode} • ${formatKmID(snap.activeTripKm)} km`;
+      eCtx.fillStyle = '#d4d4d8';
+      eCtx.font = `500 ${9.5 * s}px "JetBrains Mono", monospace`;
+      eCtx.fillText(activeMeta, outW - pad - 14 * s, botY + 31 * s);
+      const metaW = eCtx.measureText(activeMeta).width;
+      eCtx.beginPath();
+      eCtx.arc(outW - pad - 22 * s - metaW, botY + 36 * s, 4 * s, 0, Math.PI * 2);
+      eCtx.fillStyle = snap.trip.color.core;
+      eCtx.fill();
+
+      // Progress bar
+      const barX = pad + 14 * s;
+      const barY = botY + 56 * s;
+      const barW = outW - pad * 2 - 28 * s;
+      const barH = 5.5 * s;
+      roundRectPath(eCtx, barX, barY, barW, barH, 3 * s);
+      eCtx.fillStyle = 'rgba(255,255,255,0.12)';
+      eCtx.fill();
+
+      const fillW = Math.max(barH, barW * snap.progress);
+      const grad = eCtx.createLinearGradient(barX, 0, barX + barW, 0);
+      grad.addColorStop(0, '#38bdf8');
+      grad.addColorStop(0.5, '#e879f9');
+      grad.addColorStop(1, '#fcd34d');
+      roundRectPath(eCtx, barX, barY, fillW, barH, 3 * s);
+      eCtx.fillStyle = grad;
+      eCtx.fill();
+
+      // Timecode & footer
+      eCtx.textAlign = 'left';
+      eCtx.fillStyle = '#a1a1aa';
+      eCtx.font = `500 ${9.5 * s}px "JetBrains Mono", monospace`;
+      eCtx.fillText(`${formatTimecode(curSec)} / ${formatTimecode(state.durationSec)}`, barX, botY + 69 * s);
+
+      eCtx.textAlign = 'right';
+      eCtx.fillStyle = '#71717a';
+      eCtx.fillText(state.sourceLabel, outW - pad - 14 * s, botY + 69 * s);
+      eCtx.restore();
+    }
+
+    async function probeH264Config(width, height, fps) {
+      if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof Mp4Muxer === 'undefined') {
+        return null;
+      }
+      const codecs = ['avc1.420028', 'avc1.4d002a', 'avc1.640028', 'avc1.42E01E'];
+      const bitrate = width >= 1080 ? 8_000_000 : 4_500_000;
+      for (const codec of codecs) {
+        const cfg = {
+          codec,
+          width,
+          height,
+          bitrate,
+          framerate: fps,
+          avc: { format: 'avc' }
+        };
+        try {
+          const support = await VideoEncoder.isConfigSupported(cfg);
+          if (support?.supported) return cfg;
+        } catch {
+          // Coba codec berikutnya
+        }
+      }
+      return null;
+    }
+
+    async function startDirectMp4Export() {
+      if (!state.trips.length) {
+        showToast('Tidak ada data perjalanan untuk diekspor.', 'error');
+        return;
+      }
+
+      const [rawW, rawH] = state.resolution.split('x').map(Number);
+      // Pastikan lebar & tinggi genap untuk standar H.264
+      const outW = rawW % 2 === 0 ? rawW : rawW - 1;
+      const outH = rawH % 2 === 0 ? rawH : rawH - 1;
+      const fps = 30;
+      const totalFrames = Math.max(1, Math.round(state.durationSec * fps));
+      const scale = outW / 400;
+
+      // Reset modal
+      state.exportAbort = false;
+      if (state.lastExportBlobUrl) {
+        URL.revokeObjectURL(state.lastExportBlobUrl);
+        state.lastExportBlobUrl = null;
+      }
+      modal.root.classList.remove('hidden');
+      modal.title.textContent = 'Merender Video MP4...';
+      modal.percent.textContent = '0%';
+      modal.bar.style.width = '0%';
+      modal.frameCounter.textContent = `0 / ${totalFrames}`;
+      modal.eta.textContent = 'Menghitung...';
+      modal.phase.textContent = 'Menunggu font & tile peta...';
+      modal.corsWarn.classList.add('hidden');
+      modal.btnCancel.classList.remove('hidden');
+      modal.btnRedownload.classList.add('hidden');
+      modal.btnClose.classList.add('hidden');
+
+      // Tunggu document.fonts.ready (maks. 1,5 detik)
+      await Promise.race([
+        document.fonts?.ready || Promise.resolve(),
+        new Promise(r => setTimeout(r, 1500))
+      ]);
+
+      const layerCfg = MAP_LAYERS[state.layerKey] || MAP_LAYERS.carto_dark;
+      const fitInfo = computeFitZoomAndCenter(outW, outH);
+      const exportZoom = state.cameraMode === 'follow' ? Math.max(14, Math.min(15, fitInfo.zoom + 1)) : fitInfo.zoom;
+
+      // Kumpulkan daftar tile yang diperlukan
+      const tileSet = new Map();
+      const addViewportTiles = (cLat, cLng, z) => {
+        const tileZ = Math.round(z);
+        const zScale = Math.pow(2, z - tileZ);
+        const tilePx = 256 * zScale;
+        const cw = latLngToWorldPx(cLat, cLng, z);
+        const minTX = Math.floor((cw.x - outW / 2) / tilePx);
+        const maxTX = Math.floor((cw.x + outW / 2) / tilePx);
+        const minTY = Math.floor((cw.y - outH / 2) / tilePx);
+        const maxTY = Math.floor((cw.y + outH / 2) / tilePx);
+        const maxIdx = Math.pow(2, tileZ);
+        for (let tx = minTX; tx <= maxTX; tx++) {
+          for (let ty = minTY; ty <= maxTY; ty++) {
+            if (ty < 0 || ty >= maxIdx) continue;
+            const wx = ((tx % maxIdx) + maxIdx) % maxIdx;
+            tileSet.set(`${tileZ}/${wx}/${ty}`, { z: tileZ, x: wx, y: ty });
+          }
+        }
+      };
+
+      if (state.cameraMode === 'fit') {
+        addViewportTiles(fitInfo.centerLat, fitInfo.centerLng, exportZoom);
+      } else {
+        // Sampling 24 posisi di sepanjang animasi untuk mode Follow
+        for (let s = 0; s <= 24; s++) {
+          const snap = getSnapshotAtProgress(s / 24);
+          if (snap) addViewportTiles(snap.headLat, snap.headLng, exportZoom);
+        }
+      }
+
+      modal.phase.textContent = `Memuat ${tileSet.size} tile peta...`;
+      const { cache: tileCache, corsBlockedCount } = await loadExportTiles(Array.from(tileSet.values()), layerCfg);
+      if (corsBlockedCount > 0) {
+        modal.corsWarn.classList.remove('hidden');
+      }
+      if (state.exportAbort) {
+        finishExportCancelled();
+        return;
+      }
+
+      // Siapkan export canvas
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = outW;
+      exportCanvas.height = outH;
+      const eCtx = exportCanvas.getContext('2d', { willReadFrequently: true });
+      const prevCtx = modal.preview.getContext('2d');
+
+      // Cache base map & completed routes untuk mode Tetap agar render sangat cepat
+      let staticBgCanvas = null;
+      let completedRoutesCanvas = null;
+      let completedRoutesCtx = null;
+      let cachedCompletedCount = 0;
+
+      if (state.cameraMode === 'fit') {
+        staticBgCanvas = document.createElement('canvas');
+        staticBgCanvas.width = outW;
+        staticBgCanvas.height = outH;
+        drawMapTilesToCanvas(
+          staticBgCanvas.getContext('2d'),
+          outW, outH,
+          fitInfo.centerLat, fitInfo.centerLng, exportZoom,
+          tileCache, layerCfg.isOsmDark
+        );
+
+        completedRoutesCanvas = document.createElement('canvas');
+        completedRoutesCanvas.width = outW;
+        completedRoutesCanvas.height = outH;
+        completedRoutesCtx = completedRoutesCanvas.getContext('2d');
+      }
+
+      // Smooth camera lerp state untuk mode Follow
+      const firstSnap = getSnapshotAtProgress(0);
+      let camLat = state.cameraMode === 'follow' && firstSnap ? firstSnap.headLat : fitInfo.centerLat;
+      let camLng = state.cameraMode === 'follow' && firstSnap ? firstSnap.headLng : fitInfo.centerLng;
+
+      function renderExportFrame(frameIdx) {
+        const progress = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 1;
+        const snap = getSnapshotAtProgress(progress);
+        if (!snap) return;
+
+        if (state.cameraMode === 'follow') {
+          const lerp = frameIdx === 0 ? 1 : 0.14;
+          camLat += (snap.headLat - camLat) * lerp;
+          camLng += (snap.headLng - camLng) * lerp;
+          drawMapTilesToCanvas(eCtx, outW, outH, camLat, camLng, exportZoom, tileCache, layerCfg.isOsmDark);
+        } else {
+          eCtx.drawImage(staticBgCanvas, 0, 0);
+        }
+
+        const centerWorld = latLngToWorldPx(camLat, camLng, exportZoom);
+        const proj = (lat, lng) => {
+          const wp = latLngToWorldPx(lat, lng, exportZoom);
+          return { x: wp.x - centerWorld.x + outW / 2, y: wp.y - centerWorld.y + outH / 2 };
+        };
+
+        // Gambar rute selesai
+        if (state.cameraMode === 'fit') {
+          while (cachedCompletedCount < snap.activeIdx) {
+            const t = state.trips[cachedCompletedCount];
+            completedRoutesCtx.lineCap = 'round';
+            completedRoutesCtx.lineJoin = 'round';
+            completedRoutesCtx.beginPath();
+            const p0 = proj(t.points[0].lat, t.points[0].lng);
+            completedRoutesCtx.moveTo(p0.x, p0.y);
+            for (let j = 1; j < t.points.length; j++) {
+              const pj = proj(t.points[j].lat, t.points[j].lng);
+              completedRoutesCtx.lineTo(pj.x, pj.y);
+            }
+            completedRoutesCtx.strokeStyle = t.color.dim;
+            completedRoutesCtx.lineWidth = 2.5 * scale;
+            completedRoutesCtx.stroke();
+            cachedCompletedCount++;
+          }
+          eCtx.drawImage(completedRoutesCanvas, 0, 0);
+        } else {
+          eCtx.lineCap = 'round';
+          eCtx.lineJoin = 'round';
+          for (let i = 0; i < snap.activeIdx; i++) {
+            const t = state.trips[i];
+            eCtx.beginPath();
+            const p0 = proj(t.points[0].lat, t.points[0].lng);
+            eCtx.moveTo(p0.x, p0.y);
+            for (let j = 1; j < t.points.length; j++) {
+              const pj = proj(t.points[j].lat, t.points[j].lng);
+              eCtx.lineTo(pj.x, pj.y);
+            }
+            eCtx.strokeStyle = t.color.dim;
+            eCtx.lineWidth = 2.5 * scale;
+            eCtx.stroke();
+          }
+        }
+
+        // Gambar rute aktif (outer neon glow + core)
+        const activeTrip = snap.trip;
+        const headPt = proj(snap.headLat, snap.headLng);
+        eCtx.lineCap = 'round';
+        eCtx.lineJoin = 'round';
+        eCtx.beginPath();
+        const a0 = proj(activeTrip.points[0].lat, activeTrip.points[0].lng);
+        eCtx.moveTo(a0.x, a0.y);
+        for (let j = 1; j <= snap.segIdx; j++) {
+          const pj = proj(activeTrip.points[j].lat, activeTrip.points[j].lng);
+          eCtx.lineTo(pj.x, pj.y);
+        }
+        eCtx.lineTo(headPt.x, headPt.y);
+
+        eCtx.save();
+        eCtx.strokeStyle = activeTrip.color.glow;
+        eCtx.lineWidth = 9 * scale;
+        eCtx.shadowColor = activeTrip.color.core;
+        eCtx.shadowBlur = 16 * scale;
+        eCtx.stroke();
+        eCtx.restore();
+
+        eCtx.strokeStyle = activeTrip.color.core;
+        eCtx.lineWidth = 3.2 * scale;
+        eCtx.stroke();
+
+        // Pulsing head dot
+        const pulse = 0.5 + 0.5 * Math.sin((frameIdx / fps) * 8);
+        eCtx.beginPath();
+        eCtx.arc(headPt.x, headPt.y, (7 + pulse * 5.5) * scale, 0, Math.PI * 2);
+        eCtx.fillStyle = activeTrip.color.glow;
+        eCtx.fill();
+
+        eCtx.beginPath();
+        eCtx.arc(headPt.x, headPt.y, 4.4 * scale, 0, Math.PI * 2);
+        eCtx.fillStyle = '#ffffff';
+        eCtx.fill();
+
+        // Glassmorphism HUD + vignette
+        drawExportHUD(eCtx, outW, outH, snap, frameIdx / fps);
+      }
+
+      // Probe WebCodecs H.264
+      const encoderCfg = await probeH264Config(outW, outH, fps);
+      const startTime = performance.now();
+
+      if (encoderCfg) {
+        modal.subtitle.textContent = `WebCodecs H.264 (${encoderCfg.codec}) + mp4-muxer`;
+        modal.phase.textContent = 'Encoding H.264 MP4...';
+
+        try {
+          const target = new Mp4Muxer.ArrayBufferTarget();
+          const muxer = new Mp4Muxer.Muxer({
+            target,
+            video: { codec: 'avc', width: outW, height: outH },
+            fastStart: 'in-memory'
+          });
+
+          let encodeError = null;
+          const encoder = new VideoEncoder({
+            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+            error: (err) => { encodeError = err; }
+          });
+          encoder.configure(encoderCfg);
+
+          for (let f = 0; f < totalFrames; f++) {
+            if (state.exportAbort || encodeError) break;
+
+            renderExportFrame(f);
+
+            const timestampUs = Math.round((f * 1_000_000) / fps);
+            const durationUs = Math.round(1_000_000 / fps);
+            const frame = new VideoFrame(exportCanvas, { timestamp: timestampUs, duration: durationUs });
+            encoder.encode(frame, { keyFrame: f % (fps * 2) === 0 });
+            frame.close();
+
+            // Jaga antrean encoder agar memori stabil
+            while (encoder.encodeQueueSize > 8 && !state.exportAbort && !encodeError) {
+              await new Promise(r => setTimeout(r, 8));
+            }
+
+            // Perbarui pratinjau & UI modal tiap 3 frame
+            if (f % 3 === 0 || f === totalFrames - 1) {
+              prevCtx.drawImage(exportCanvas, 0, 0, modal.preview.width, modal.preview.height);
+              updateExportProgressUI(f + 1, totalFrames, startTime);
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+
+          if (state.exportAbort) {
+            try { encoder.close(); } catch {}
+            finishExportCancelled();
+            return;
+          }
+          if (encodeError) throw encodeError;
+
+          modal.phase.textContent = 'Finalisasi kontainer MP4...';
+          await encoder.flush();
+          encoder.close();
+          muxer.finalize();
+
+          const blob = new Blob([target.buffer], { type: 'video/mp4' });
+          finishExportSuccess(blob, `linimasa-2026-${outW}x${outH}-${state.durationSec}s.mp4`);
+          return;
+        } catch (err) {
+          console.warn('WebCodecs MP4 gagal, beralih ke fallback MediaRecorder:', err);
+          if (state.exportAbort) {
+            finishExportCancelled();
+            return;
+          }
+        }
+      }
+
+      // FALLBACK: MediaRecorder (exportCanvas.captureStream(30))
+      modal.subtitle.textContent = 'Fallback MediaRecorder (Browser tanpa WebCodecs H.264)';
+      modal.phase.textContent = 'Merekam stream canvas...';
+
+      const mimeCandidates = [
+        'video/mp4;codecs=avc1',
+        'video/mp4',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm'
+      ];
+      const chosenMime = mimeCandidates.find(m => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) || '';
+      if (!chosenMime) {
+        modal.title.textContent = 'Ekspor Tidak Didukung';
+        modal.phase.textContent = 'Browser tidak mendukung WebCodecs maupun MediaRecorder.';
+        modal.btnCancel.classList.add('hidden');
+        modal.btnClose.classList.remove('hidden');
+        return;
+      }
+
+      const ext = chosenMime.includes('mp4') ? 'mp4' : 'webm';
+      const stream = exportCanvas.captureStream(fps);
+      const chunks = [];
+      const rec = new MediaRecorder(stream, {
+        mimeType: chosenMime,
+        videoBitsPerSecond: outW >= 1080 ? 7_000_000 : 4_000_000
+      });
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      const stoppedPromise = new Promise(resolve => { rec.onstop = resolve; });
+      rec.start();
+
+      const frameIntervalMs = 1000 / fps;
+      for (let f = 0; f < totalFrames; f++) {
+        if (state.exportAbort) break;
+        const t0 = performance.now();
+        renderExportFrame(f);
+        if (f % 3 === 0 || f === totalFrames - 1) {
+          prevCtx.drawImage(exportCanvas, 0, 0, modal.preview.width, modal.preview.height);
+          updateExportProgressUI(f + 1, totalFrames, startTime);
+        }
+        const elapsed = performance.now() - t0;
+        const waitMs = Math.max(0, frameIntervalMs - elapsed);
+        await new Promise(r => setTimeout(r, waitMs));
+      }
+
+      rec.stop();
+      stream.getTracks().forEach(t => t.stop());
+      await stoppedPromise;
+
+      if (state.exportAbort) {
+        finishExportCancelled();
+        return;
+      }
+
+      const blob = new Blob(chunks, { type: chosenMime });
+      finishExportSuccess(blob, `linimasa-2026-${outW}x${outH}-${state.durationSec}s.${ext}`);
+    }
+
+    function updateExportProgressUI(doneFrames, totalFrames, startTime) {
+      const pct = Math.min(100, Math.round((doneFrames / totalFrames) * 100));
+      modal.percent.textContent = `${pct}%`;
+      modal.bar.style.width = `${pct}%`;
+      modal.frameCounter.textContent = `${doneFrames} / ${totalFrames}`;
+
+      const elapsedSec = (performance.now() - startTime) / 1000;
+      if (doneFrames > 3 && elapsedSec > 0.2) {
+        const rate = doneFrames / elapsedSec;
+        const remSec = Math.max(0, (totalFrames - doneFrames) / rate);
+        modal.eta.textContent = remSec < 1 ? '< 1 dtk' : `${Math.ceil(remSec)} dtk`;
+      }
+    }
+
+    function finishExportCancelled() {
+      modal.title.textContent = 'Ekspor Dibatalkan';
+      modal.phase.textContent = 'Dibatalkan oleh pengguna.';
+      modal.btnCancel.classList.add('hidden');
+      modal.btnClose.classList.remove('hidden');
+      showToast('Ekspor video dibatalkan.', 'info');
+    }
+
+    function finishExportSuccess(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      state.lastExportBlobUrl = url;
+      state.lastExportFilename = filename;
+
+      modal.title.textContent = 'Video Siap Diunduh!';
+      modal.percent.textContent = '100%';
+      modal.bar.style.width = '100%';
+      modal.eta.textContent = 'Selesai';
+      modal.phase.textContent = `${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+      modal.btnCancel.classList.add('hidden');
+      modal.btnRedownload.classList.remove('hidden');
+      modal.btnClose.classList.remove('hidden');
+
+      triggerDownload(url, filename);
+      showToast(`Video berhasil dibuat (${filename}).`, 'success');
+    }
+
+    document.getElementById('btnDownloadMp4').addEventListener('click', startDirectMp4Export);
+
+    // =========================================================================
+    // 12. BOOTSTRAP AWAL
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      map.invalidateSize();
+      resizeCanvas();
+    });
+
+    setMapLayer('carto_dark');
+    rebuildTrips(true);
+    resizeCanvas();
+    syncPlayButton();
+    requestAnimationFrame(animateLoop);
+  })();
+  </script>
+</body>
+</html>
