@@ -1076,8 +1076,10 @@
       zoomControl: false,
       attributionControl: true,
       preferCanvas: true,
-      fadeAnimation: false
-    }).setView([-6.9175, 107.6300], 13);
+      fadeAnimation: false,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5
+    }).setView([-6.9175, 107.6300], 13.5);
 
     let activeTileLayer = null;
 
@@ -1114,17 +1116,54 @@
     }
 
     function getAllBounds() {
-      const latlngs = [];
-      state.trips.forEach(t => t.points.forEach(p => latlngs.push([p.lat, p.lng])));
-      if (!latlngs.length) return L.latLngBounds([[-6.93, 107.59], [-6.91, 107.67]]);
-      return L.latLngBounds(latlngs);
+      const lats = [];
+      const lngs = [];
+      state.trips.forEach(t => t.points.forEach(p => {
+        if (Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
+          lats.push(p.lat);
+          lngs.push(p.lng);
+        }
+      }));
+      if (!lats.length) return L.latLngBounds([[-6.93, 107.59], [-6.91, 107.67]]);
+
+      lats.sort((a, b) => a - b);
+      lngs.sort((a, b) => a - b);
+
+      const minLatFull = lats[0], maxLatFull = lats[lats.length - 1];
+      const minLngFull = lngs[0], maxLngFull = lngs[lngs.length - 1];
+
+      // Fokus ke area rute inti (persentil 5%-95%) agar titik jauh/outlier tidak membuat peta mengecil
+      if (lats.length >= 20) {
+        const loIdx = Math.floor(lats.length * 0.05);
+        const hiIdx = Math.min(lats.length - 1, Math.ceil(lats.length * 0.95) - 1);
+        const coreLatSpan = Math.max(1e-5, lats[hiIdx] - lats[loIdx]);
+        const coreLngSpan = Math.max(1e-5, lngs[hiIdx] - lngs[loIdx]);
+        const fullLatSpan = maxLatFull - minLatFull;
+        const fullLngSpan = maxLngFull - minLngFull;
+
+        if (fullLatSpan > coreLatSpan * 1.6 || fullLngSpan > coreLngSpan * 1.6) {
+          const padLat = coreLatSpan * 0.06;
+          const padLng = coreLngSpan * 0.06;
+          return L.latLngBounds([
+            [lats[loIdx] - padLat, lngs[loIdx] - padLng],
+            [lats[hiIdx] + padLat, lngs[hiIdx] + padLng]
+          ]);
+        }
+      }
+
+      return L.latLngBounds([[minLatFull, minLngFull], [maxLatFull, maxLngFull]]);
     }
 
     function fitAllRoutes() {
       if (state.isUpdatingCamera) return;
       state.isUpdatingCamera = true;
       try {
-        map.fitBounds(getAllBounds(), { padding: [46, 118], maxZoom: 15, animate: false });
+        map.fitBounds(getAllBounds(), {
+          paddingTopLeft: [16, 72],
+          paddingBottomRight: [16, 98],
+          maxZoom: 16,
+          animate: false
+        });
       } finally {
         setTimeout(() => { state.isUpdatingCamera = false; }, 50);
       }
@@ -1691,13 +1730,13 @@
       const centerLat = (sw.lat + ne.lat) / 2;
       const centerLng = (sw.lng + ne.lng) / 2;
 
-      const padX = outW * 0.14;
-      const padY = outH * 0.22;
+      const padX = outW * 0.05;
+      const padY = outH * 0.15;
       const availW = Math.max(100, outW - padX * 2);
       const availH = Math.max(100, outH - padY * 2);
 
-      let chosenZoom = 12;
-      for (let z = 16; z >= 4; z--) {
+      let chosenZoom = 12.5;
+      for (let z = 16; z >= 4; z -= 0.25) {
         const pSW = latLngToWorldPx(sw.lat, sw.lng, z);
         const pNE = latLngToWorldPx(ne.lat, ne.lng, z);
         const spanW = Math.abs(pNE.x - pSW.x);
