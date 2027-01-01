@@ -2,7 +2,7 @@
 
 Aplikasi web satu file bergaya studio gelap modern untuk mengubah file riwayat perjalanan **Google Timeline (`Linimasa.json`)** menjadi video animasi rute vertikal **9:16 (MP4)** siap unggah ke TikTok, Instagram Reels, maupun WhatsApp Status.
 
-> **Tautan Live GitHub Pages:** https://novitaduri.github.io/linimasa-2026-studio/
+> **Tautan Live GitHub Pages:** https://linimasa.nafilab.my.id/
 
 ## Fitur Utama
 
